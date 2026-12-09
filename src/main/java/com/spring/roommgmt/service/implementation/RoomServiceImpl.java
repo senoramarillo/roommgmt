@@ -7,6 +7,7 @@ import com.spring.roommgmt.repository.RoomRepository;
 import com.spring.roommgmt.service.BuildingService;
 import com.spring.roommgmt.service.RoomService;
 import com.spring.roommgmt.service.exception.DuplicateKeyException;
+import com.spring.roommgmt.service.exception.InvalidRequestException;
 import com.spring.roommgmt.service.exception.ResourceConflictException;
 import com.spring.roommgmt.service.exception.ResourceNotFoundException;
 import lombok.AllArgsConstructor;
@@ -113,13 +114,13 @@ public class RoomServiceImpl implements RoomService {
      * @param roomNumber the room number to update
      * @param room the updated room data
      * @return the updated room
-     * @throws IllegalArgumentException if room numbers do not match
+     * @throws InvalidRequestException if room numbers do not match
      * @throws ResourceNotFoundException if the building or room is not found
      */
     @Override
     public Room update(String buildingNumber, String roomNumber, Room room) {
         if (!roomNumber.equals(room.getRoomNumber())) {
-            throw new IllegalArgumentException();
+            throw new InvalidRequestException("Room number in path and payload must match");
         }
         var roomToBeUpdated = findRoomOrThrow(buildingNumber, roomNumber);
         roomToBeUpdated.setFloor(room.getFloor());

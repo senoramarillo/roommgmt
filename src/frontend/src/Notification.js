@@ -9,9 +9,8 @@ import {notification} from "antd";
  * @param description the notification description/content
  * @param placement the notification placement on screen (default: 'topRight')
  */
-const openNotificationWithIcon = (type, message, description, placement) => {
-    placement = placement || "topRight"
-    notification[type]({message, description, placement});
+const openNotificationWithIcon = (type, message, description, placement = "topRight") => {
+    notification[type]({title: message, description, placement});
 };
 
 /**

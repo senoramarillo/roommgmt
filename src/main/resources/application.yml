@@ -1,23 +1,23 @@
+# Settings shared by all profiles.
+# Profile-specific files: application-dev.yml (default, local development) and application-prod.yml.
 spring:
-  h2:
-    console:
-      enabled: true
-  datasource:
-    url: jdbc:h2:file:./db/roommanagement;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=END
-    driver-class-name: org.h2.Driver
-    username: root
-    password: password
+  application:
+    name: roommgmt
+  profiles:
+    default: dev
   jpa:
-    hibernate:
-      ddl-auto: create
     open-in-view: false
-    show-sql: true
-    defer-datasource-initialization: true
+    hibernate:
+      # Flyway owns the schema (src/main/resources/db/migration); Hibernate only checks that it matches the entities.
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
 
 server:
   port: 8080
   error:
-    include-message: always
+    # Business errors are reported by ExceptionController; anything else must not leak internals.
+    include-message: never
 
 logging:
   pattern:
@@ -26,19 +26,9 @@ logging:
   level:
     root: INFO
     org.springframework.web: ERROR
-    com.howtodoinjava: DEBUG
     org.hibernate: ERROR
   file:
     name: logs/roommgmt.log
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: "health,metrics"
-  endpoint:
-    health:
-      show-details: always
 
 springdoc:
   api-docs:

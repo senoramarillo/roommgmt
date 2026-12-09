@@ -74,9 +74,9 @@ public class MeetingSpecifications {
      */
     public static Specification<Meeting> isInBuilding(String buildingNumber) {
         return (root, query, builder) -> {
-            var roomJoin = root.join(String.valueOf(Meeting_.room));
-            var buildingJoin = roomJoin.join(String.valueOf(Room_.building));
-            return builder.equal(buildingJoin.get(String.valueOf(Building_.buildingNumber)), buildingNumber);
+            var roomJoin = root.join(Meeting_.room);
+            var buildingJoin = roomJoin.join(Room_.building);
+            return builder.equal(buildingJoin.get(Building_.buildingNumber), buildingNumber);
         };
     }
 
@@ -89,11 +89,11 @@ public class MeetingSpecifications {
      */
     public static Specification<Meeting> isInRoom(String buildingNumber, String roomNumber) {
         return (root, query, builder) -> {
-            var roomJoin = root.join(String.valueOf(Meeting_.room));
-            var buildingJoin = roomJoin.join(String.valueOf(Room_.building));
+            var roomJoin = root.join(Meeting_.room);
+            var buildingJoin = roomJoin.join(Room_.building);
             return builder.and(
-                    builder.equal(roomJoin.get(String.valueOf(Room_.roomNumber)), roomNumber),
-                    builder.equal(buildingJoin.get(String.valueOf(Building_.buildingNumber)), buildingNumber)
+                    builder.equal(roomJoin.get(Room_.roomNumber), roomNumber),
+                    builder.equal(buildingJoin.get(Building_.buildingNumber), buildingNumber)
             );
         };
     }

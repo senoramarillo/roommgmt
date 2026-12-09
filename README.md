@@ -1,6 +1,58 @@
 # Project "Room Management" - in progress
 
-## TODO: Fix Frontend issues, add Spring Security Features, pipeline not working
+## TODO: pipeline not working
+
+# Running the application
+
+The application has two Spring profiles. **dev** is active unless you choose another one.
+
+| | dev (default) | prod |
+|---|---|---|
+| Database | H2 file in `./db/roommgmt-dev` | PostgreSQL |
+| Schema | Flyway migrations + demo data | Flyway migrations only |
+| Sign-in | Login form, demo users `alice`/`alice` (admin) and `bob`/`bob` (member) | OpenID Connect (e.g. Keycloak) |
+| Swagger UI, H2 console | on | off |
+
+## Development
+
+```bash
+./mvnw spring-boot:run                      # backend on http://localhost:8080
+cd src/frontend && npm run dev              # frontend on http://localhost:5173
+```
+
+Demo meetings are dated relative to the day the database is created. To start over, stop the backend and delete `./db/`.
+
+## prod profile
+
+Activate it with `SPRING_PROFILES_ACTIVE=prod` (environment variable) or `--spring.profiles.active=prod`
+(e.g. `java -jar target/roommgmt-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod`).
+All settings come from environment variables; the application does not start if one is missing.
+
+| Variable | Example |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/roommgmt` |
+| `DB_USERNAME`, `DB_PASSWORD` | |
+| `OIDC_ISSUER_URI` | `http://localhost:8180/realms/roommgmt` |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | |
+| `OIDC_ROLES_CLAIM` (optional) | claim listing the roles `admin` / `user`, default `roles` |
+
+For a production-like setup on your machine, `docker compose up -d` starts PostgreSQL and a Keycloak with the realm
+from [`keycloak/roommgmt-realm.json`](keycloak/roommgmt-realm.json) (users `alice` and `bob`, same passwords as above). Then:
+
+```bash
+export SPRING_PROFILES_ACTIVE=prod \
+  DB_URL=jdbc:postgresql://localhost:5432/roommgmt DB_USERNAME=roommgmt DB_PASSWORD=roommgmt \
+  OIDC_ISSUER_URI=http://localhost:8180/realms/roommgmt OIDC_CLIENT_ID=roommgmt-app OIDC_CLIENT_SECRET=roommgmt-local-secret
+./mvnw spring-boot:run
+```
+
+## Roles
+
+* **admin** – manage buildings and rooms, change every meeting
+* **user** – book meetings, change or delete only their own
+
+Signed-in users without either role can only read. Public buildings and rooms (`/buildings/public`, `/rooms/public`) need no sign-in.
+
 
 <img src="https://i.imgur.com/qFK95sZ.png" width="250"  alt=""/>
 

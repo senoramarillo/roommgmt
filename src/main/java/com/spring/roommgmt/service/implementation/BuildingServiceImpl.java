@@ -5,6 +5,7 @@ import com.spring.roommgmt.repository.BuildingRepository;
 import com.spring.roommgmt.repository.RoomRepository;
 import com.spring.roommgmt.service.BuildingService;
 import com.spring.roommgmt.service.exception.DuplicateKeyException;
+import com.spring.roommgmt.service.exception.InvalidRequestException;
 import com.spring.roommgmt.service.exception.ResourceConflictException;
 import com.spring.roommgmt.service.exception.ResourceNotFoundException;
 import lombok.AllArgsConstructor;
@@ -81,13 +82,13 @@ public class BuildingServiceImpl implements BuildingService {
      * @param buildingNumber the building number to update
      * @param building the updated building data
      * @return the updated building
-     * @throws IllegalArgumentException if building numbers do not match
+     * @throws InvalidRequestException if building numbers do not match
      * @throws ResourceNotFoundException if the building is not found
      */
     @Override
     public Building update(String buildingNumber, Building building) {
         if (!buildingNumber.equals(building.getBuildingNumber())) {
-            throw new IllegalArgumentException();
+            throw new InvalidRequestException("Building number in path and payload must match");
         }
         var buildingToBeUpdated = findBuildingOrThrow(buildingNumber);
         buildingToBeUpdated.setDescription(building.getDescription());

@@ -2,14 +2,20 @@ package com.spring.roommgmt.controller;
 
 import com.spring.roommgmt.controller.dto.ApiErrorResponse;
 import com.spring.roommgmt.service.exception.DuplicateKeyException;
+import com.spring.roommgmt.service.exception.InvalidRequestException;
+import com.spring.roommgmt.service.exception.OperationNotPermittedException;
 import com.spring.roommgmt.service.exception.ResourceConflictException;
 import com.spring.roommgmt.service.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -17,6 +23,7 @@ import java.util.Map;
 import static java.util.stream.Collectors.toMap;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 /**
@@ -37,9 +44,33 @@ public class ExceptionController {
         return buildErrorResponse(CONFLICT, exception.getMessage(), request, Map.of());
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiErrorResponse> throwBadRequest(IllegalArgumentException exception, HttpServletRequest request) {
+    @ExceptionHandler(OperationNotPermittedException.class)
+    public ResponseEntity<ApiErrorResponse> throwForbidden(OperationNotPermittedException exception, HttpServletRequest request) {
+        return buildErrorResponse(FORBIDDEN, exception.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ApiErrorResponse> throwBadRequest(InvalidRequestException exception, HttpServletRequest request) {
         return buildErrorResponse(BAD_REQUEST, exception.getMessage(), request, Map.of());
+    }
+
+    /**
+     * Handles violated database constraints, e.g. a duplicate that slipped past the service check
+     * because two requests arrived at the same time.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> throwDataConflict(DataIntegrityViolationException exception, HttpServletRequest request) {
+        return buildErrorResponse(CONFLICT, "The request conflicts with existing data", request, Map.of());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> throwTypeMismatch(MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+        return buildErrorResponse(BAD_REQUEST, "Invalid value for parameter '" + exception.getName() + "'", request, Map.of());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> throwUnreadableBody(HttpMessageNotReadableException exception, HttpServletRequest request) {
+        return buildErrorResponse(BAD_REQUEST, "Request body is missing or not valid JSON", request, Map.of());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -53,7 +84,7 @@ public class ExceptionController {
                 .getFieldErrors()
                 .stream()
                 .collect(toMap(
-                        fieldError -> fieldError.getField(),
+                        FieldError::getField,
                         fieldError -> fieldError.getDefaultMessage() == null ? "Invalid value" : fieldError.getDefaultMessage(),
                         (left, right) -> left
                 ));

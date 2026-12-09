@@ -49,7 +49,7 @@ public class RoomController {
      * @return List of all public rooms
      */
     @GetMapping("rooms/public")
-    public List<RoomDTO> findByBuilding() {
+    public List<RoomDTO> findPublic() {
         return roomService.findPublic().stream().map(RoomDTO::fromRoom).toList();
     }
 
@@ -117,12 +117,12 @@ public class RoomController {
      *
      * @param buildingNumber the building number containing the room
      * @param roomNumber the room number to delete
-     * @return ResponseEntity with HTTP Status 200 OK
+     * @return ResponseEntity with HTTP Status 204 No Content
      */
     @DeleteMapping("buildings/{buildingNumber}/rooms/{roomNumber}")
-    public ResponseEntity<RoomDTO> delete(@PathVariable String buildingNumber, @PathVariable String roomNumber) {
+    public ResponseEntity<Void> delete(@PathVariable String buildingNumber, @PathVariable String roomNumber) {
         roomService.delete(buildingNumber, roomNumber);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
 }

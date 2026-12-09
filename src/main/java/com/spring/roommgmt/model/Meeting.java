@@ -1,12 +1,11 @@
 package com.spring.roommgmt.model;
 
 import jakarta.persistence.Basic;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -38,7 +37,6 @@ public class Meeting {
      * This field is required.
      */
     @Basic(optional = false)
-    @NotBlank
     private String topic;
 
     /**
@@ -46,7 +44,7 @@ public class Meeting {
      * This field is required.
      */
     @Basic(optional = false)
-    @NotNull
+    @Column(name = "start_time")
     private Instant start;
 
     /**
@@ -54,7 +52,7 @@ public class Meeting {
      * This field is required.
      */
     @Basic(optional = false)
-    @NotNull
+    @Column(name = "end_time")
     private Instant end;
 
     /**
@@ -63,6 +61,13 @@ public class Meeting {
      */
     @ManyToOne(optional = false)
     private Room room;
+
+    /**
+     * Username of the person who booked the meeting. Only they or an administrator may change it.
+     * Empty for meetings created before ownership was recorded.
+     */
+    @Column(name = "created_by", length = 100)
+    private String createdBy;
 
     /**
      * Constructor for creating a Meeting with basic information.

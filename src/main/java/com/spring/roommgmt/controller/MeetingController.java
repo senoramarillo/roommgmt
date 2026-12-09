@@ -2,11 +2,14 @@ package com.spring.roommgmt.controller;
 
 import com.spring.roommgmt.controller.dto.MeetingDTO;
 import com.spring.roommgmt.model.MeetingCriteria;
+import com.spring.roommgmt.security.CurrentUsers;
 import com.spring.roommgmt.service.MeetingService;
+import com.spring.roommgmt.service.exception.InvalidRequestException;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +25,6 @@ import java.time.ZoneId;
 import java.util.List;
 
 import static com.spring.roommgmt.controller.dto.MeetingDTO.fromMeeting;
-import static com.spring.roommgmt.model.Objects.anyNonNull;
 import static org.springframework.http.HttpStatus.CREATED;
 
 /**
@@ -55,11 +57,7 @@ public class MeetingController {
                                  @RequestParam(name = "end", required = false) @DateTimeFormat(pattern = "yyyyMMddHHmm") LocalDateTime end,
                                  @RequestParam(name = "building-number", required = false) String buildingNumber,
                                  @RequestParam(name = "room-number", required = false) String roomNumber) {
-        if (hasAnyRestrictionBy(start, end, buildingNumber, roomNumber)) {
-            var criteria = createCriteriaFrom(start, end, buildingNumber, roomNumber);
-            return findByCriteria(criteria);
-        }
-        return findAll();
+        return findByCriteria(createCriteriaFrom(start, end, buildingNumber, roomNumber));
     }
 
     /**
@@ -69,8 +67,9 @@ public class MeetingController {
      * @return ResponseEntity containing the created meeting (HTTP Status 201 CREATED)
      */
     @PostMapping
-    public ResponseEntity<MeetingDTO> createNew(@Valid @RequestBody MeetingDTO meeting) {
-        var newMeeting = meetingService.createNew(meeting.buildingNumber(), meeting.roomNumber(), meeting.toMeeting());
+    public ResponseEntity<MeetingDTO> createNew(@Valid @RequestBody MeetingDTO meeting, Authentication authentication) {
+        var newMeeting = meetingService.createNew(
+                meeting.buildingNumber(), meeting.roomNumber(), meeting.toMeeting(), CurrentUsers.from(authentication));
         return ResponseEntity.status(CREATED).body(fromMeeting(newMeeting));
     }
 
@@ -82,8 +81,10 @@ public class MeetingController {
      * @return ResponseEntity containing the updated meeting
      */
     @PutMapping("{meetingId}")
-    public ResponseEntity<MeetingDTO> update(@PathVariable Long meetingId, @Valid @RequestBody MeetingDTO dto) {
-        var updatedMeeting = meetingService.update(meetingId, dto.buildingNumber(), dto.roomNumber(), dto.toMeeting());
+    public ResponseEntity<MeetingDTO> update(@PathVariable Long meetingId, @Valid @RequestBody MeetingDTO dto,
+                                             Authentication authentication) {
+        var updatedMeeting = meetingService.update(
+                meetingId, dto.buildingNumber(), dto.roomNumber(), dto.toMeeting(), CurrentUsers.from(authentication));
         return ResponseEntity.ok(fromMeeting(updatedMeeting));
     }
 
@@ -91,25 +92,12 @@ public class MeetingController {
      * Deletes a meeting.
      *
      * @param meetingId the ID of the meeting to delete
-     * @return ResponseEntity with HTTP Status 200 OK
+     * @return ResponseEntity with HTTP Status 204 No Content
      */
     @DeleteMapping("{meetingId}")
-    public ResponseEntity<MeetingDTO> delete(@PathVariable Long meetingId) {
-        meetingService.delete(meetingId);
-        return ResponseEntity.ok().build();
-    }
-
-    /**
-     * Checks if any restriction filters are provided.
-     *
-     * @param start the start date-time
-     * @param end the end date-time
-     * @param buildingNumber the building number
-     * @param roomNumber the room number
-     * @return true if any filter is provided
-     */
-    private boolean hasAnyRestrictionBy(LocalDateTime start, LocalDateTime end, String buildingNumber, String roomNumber) {
-        return anyNonNull(start, end, buildingNumber, roomNumber);
+    public ResponseEntity<Void> delete(@PathVariable Long meetingId, Authentication authentication) {
+        meetingService.delete(meetingId, CurrentUsers.from(authentication));
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -123,10 +111,10 @@ public class MeetingController {
      */
     private MeetingCriteria createCriteriaFrom(LocalDateTime start, LocalDateTime end, String buildingNumber, String roomNumber) {
         if (start != null && end != null && start.isAfter(end)) {
-            throw new IllegalArgumentException("Meeting search start must be before or equal to end");
+            throw new InvalidRequestException("Meeting search start must be before or equal to end");
         }
         if (roomNumber != null && buildingNumber == null) {
-            throw new IllegalArgumentException("room-number filter requires building-number");
+            throw new InvalidRequestException("room-number filter requires building-number");
         }
         return new MeetingCriteria(
                 start != null ? start.atZone(ZoneId.systemDefault()).toInstant() : null,
@@ -134,15 +122,6 @@ public class MeetingController {
                 buildingNumber,
                 roomNumber
         );
-    }
-
-    /**
-     * Retrieves all meetings.
-     *
-     * @return List of all meetings
-     */
-    private List<MeetingDTO> findAll() {
-        return meetingService.findAll().stream().map(MeetingDTO::fromMeeting).toList();
     }
 
     /**

@@ -51,7 +51,7 @@ public class BuildingController {
      * @return ResponseEntity containing the found building
      * @throws ResourceNotFoundException if the building is not found
      */
-    @GetMapping("number/{buildingNumber}")
+    @GetMapping("{buildingNumber}")
     public ResponseEntity<BuildingDTO> findByBuildingNumber(@PathVariable String buildingNumber) {
         var buildingFound = buildingService.findByBuildingNumber(buildingNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Building not found"));
@@ -87,7 +87,7 @@ public class BuildingController {
      * @param building the updated building data as DTO
      * @return ResponseEntity containing the updated building
      */
-    @PutMapping("number/{buildingNumber}")
+    @PutMapping("{buildingNumber}")
     public ResponseEntity<BuildingDTO> update(@PathVariable String buildingNumber, @Valid @RequestBody BuildingDTO building) {
         return ResponseEntity.ok(fromBuilding(buildingService.update(buildingNumber, building.toBuilding())));
     }
@@ -96,12 +96,12 @@ public class BuildingController {
      * Deletes a building by its building number.
      *
      * @param buildingNumber the building number of the building to delete
-     * @return ResponseEntity with HTTP Status 200 OK
+     * @return ResponseEntity with HTTP Status 204 No Content
      */
-    @DeleteMapping("number/{buildingNumber}")
-    public ResponseEntity<BuildingDTO> delete(@PathVariable String buildingNumber) {
+    @DeleteMapping("{buildingNumber}")
+    public ResponseEntity<Void> delete(@PathVariable String buildingNumber) {
         buildingService.delete(buildingNumber);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
 }

@@ -44,9 +44,10 @@ public interface MeetingService {
      * @param buildingNumber the building number where the meeting is scheduled
      * @param roomNumber the room number where the meeting is scheduled
      * @param meeting the new meeting
+     * @param organiser the user booking the meeting; recorded as its owner
      * @return the created meeting with generated ID
      */
-    Meeting createNew(String buildingNumber, String roomNumber, Meeting meeting);
+    Meeting createNew(String buildingNumber, String roomNumber, Meeting meeting, CurrentUser organiser);
 
     /**
      * Updates an existing meeting.
@@ -55,15 +56,17 @@ public interface MeetingService {
      * @param buildingNumber the building number containing the room
      * @param roomNumber the room number where the meeting will be held
      * @param meeting the updated meeting data
+     * @param actor the user making the change; must be the organiser or an administrator
      * @return the updated meeting
      */
-    Meeting update(Long meetingId, String buildingNumber, String roomNumber, Meeting meeting);
+    Meeting update(Long meetingId, String buildingNumber, String roomNumber, Meeting meeting, CurrentUser actor);
 
     /**
      * Deletes a meeting.
      *
      * @param meetingId the ID of the meeting to delete
+     * @param actor the user deleting the meeting; must be the organiser or an administrator
      */
-    void delete(Long meetingId);
+    void delete(Long meetingId, CurrentUser actor);
 
 }

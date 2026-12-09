@@ -17,13 +17,15 @@ import java.time.Instant;
  * @param topic the topic or title of the meeting
  * @param start the start time of the meeting
  * @param end the end time of the meeting
+ * @param createdBy the username of the organiser; set by the server, ignored in requests
  *
  * @author Spring Room Management Team
  * @version 1.0
  */
 public record MeetingDTO(Long id, Long roomId,
                          @NotBlank String buildingNumber, @NotBlank String roomNumber,
-                         @NotBlank String topic, @NotNull Instant start, @NotNull Instant end) {
+                         @NotBlank String topic, @NotNull Instant start, @NotNull Instant end,
+                         String createdBy) {
 
     /**
      * Converts a Meeting entity to a MeetingDTO.
@@ -39,7 +41,8 @@ public record MeetingDTO(Long id, Long roomId,
                 meeting.getRoom().getRoomNumber(),
                 meeting.getTopic(),
                 meeting.getStart(),
-                meeting.getEnd()
+                meeting.getEnd(),
+                meeting.getCreatedBy()
         );
     }
 
